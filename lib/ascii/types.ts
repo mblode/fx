@@ -1,4 +1,4 @@
-export type AsciiOutputMode = "grid" | "imageData" | "both";
+type AsciiOutputMode = "grid" | "imageData" | "both";
 
 export interface AsciiFontSpec {
   family: string;
@@ -100,13 +100,6 @@ export interface AsciiWorkerResponse {
   result?: AsciiRenderResult;
   error?: string;
   progress?: number;
-}
-
-// Lookup cache interface
-export interface LookupCache {
-  lookup: (samplingVector: number[]) => string;
-  clear: () => void;
-  stats: () => { hits: number; misses: number; size: number };
 }
 
 // Rendering pipeline state

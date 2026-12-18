@@ -14,12 +14,6 @@ export interface NoiseTexture {
   height: number;
 }
 
-export interface RGB {
-  r: number;
-  g: number;
-  b: number;
-}
-
 /** The kind of media currently loaded into the studio. */
 export type MediaKind = "image" | "video";
 

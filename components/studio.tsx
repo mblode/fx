@@ -116,11 +116,17 @@ export function Studio() {
   // Keep the noise texture ready for the blue-noise video renderer.
   useEffect(() => {
     let cancelled = false;
-    getNoiseTexture(dither.parameters.noiseSize).then((texture) => {
-      if (!cancelled) {
-        noiseRef.current = texture;
+    const loadNoise = async () => {
+      try {
+        const texture = await getNoiseTexture(dither.parameters.noiseSize);
+        if (!cancelled) {
+          noiseRef.current = texture;
+        }
+      } catch (error) {
+        console.error("Noise texture failed to load:", error);
       }
-    });
+    };
+    void loadNoise();
     return () => {
       cancelled = true;
     };
@@ -171,7 +177,7 @@ export function Studio() {
 
   const handleModeChange = (next: RenderMode) => {
     setShowOriginal(false);
-    setMode(next);
+    void setMode(next);
   };
 
   const flashSuccess = () => {

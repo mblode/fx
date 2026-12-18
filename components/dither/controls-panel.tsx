@@ -13,6 +13,7 @@ import { ColorPicker } from "@/components/ui/color-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { getTargetDimensions } from "@/lib/dither/dimensions";
 import type { DitherParameters } from "@/lib/dither/types";
 
 interface ControlsPanelProps {
@@ -40,25 +41,15 @@ export function ControlsPanel({
   const contrastValue = [displayContrast];
   const pixelSizeValue = [displayPixelSize];
 
-  let outputWidth: number | null = null;
-  if (originalDimensions) {
-    if (
-      parameters.maxWidth !== null &&
-      parameters.maxWidth !== undefined &&
-      originalDimensions.width > parameters.maxWidth
-    ) {
-      outputWidth = parameters.maxWidth;
-    } else {
-      outputWidth = originalDimensions.width;
-    }
-  }
-
-  const outputHeight =
-    outputWidth && originalDimensions
-      ? Math.floor(
-          originalDimensions.height * (outputWidth / originalDimensions.width)
-        )
-      : (originalDimensions?.height ?? null);
+  const output = originalDimensions
+    ? getTargetDimensions(
+        originalDimensions.width,
+        originalDimensions.height,
+        parameters
+      )
+    : null;
+  const outputWidth = output?.width ?? null;
+  const outputHeight = output?.height ?? null;
 
   return (
     <div className="space-y-4">

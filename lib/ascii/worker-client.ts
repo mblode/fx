@@ -24,7 +24,7 @@ interface PendingRequest {
 /**
  * Check if OffscreenCanvas is supported (required for worker rendering).
  */
-export const isWorkerSupported = (): boolean =>
+const isWorkerSupported = (): boolean =>
   typeof Worker !== "undefined" && typeof OffscreenCanvas !== "undefined";
 
 /**
@@ -39,7 +39,7 @@ const generateId = (): string =>
  * Manages a web worker for offloading ASCII rendering.
  * Falls back to main thread rendering if workers are unsupported.
  */
-export class AsciiWorkerClient {
+class AsciiWorkerClient {
   private worker: Worker | null = null;
   private readonly pending = new Map<string, PendingRequest>();
   private ready = false;
@@ -208,7 +208,7 @@ export class AsciiWorkerClient {
  */
 let sharedClient: AsciiWorkerClient | null = null;
 
-export const getSharedWorkerClient = (): AsciiWorkerClient => {
+const getSharedWorkerClient = (): AsciiWorkerClient => {
   if (!sharedClient) {
     sharedClient = new AsciiWorkerClient();
   }

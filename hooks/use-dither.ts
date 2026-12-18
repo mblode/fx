@@ -113,7 +113,7 @@ export function useDither({
       }
     };
 
-    processDither();
+    void processDither();
   }, [
     enabled,
     uploadedImage,

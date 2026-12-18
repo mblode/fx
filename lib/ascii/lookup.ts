@@ -4,7 +4,6 @@
  * This module implements efficient character selection by:
  * 1. Computing squared Euclidean distance in normalized shape space
  * 2. Using quantized vector caching to avoid repeated NN searches
- * 3. Supporting optional k-d tree optimization for large character sets
  *
  * @module lib/ascii/lookup
  */
@@ -21,31 +20,6 @@ export interface AsciiLookupCacheOptions {
    * For 6D space with 10 levels: 10^6 = 1M possible keys.
    */
   quantizationLevels: number;
-}
-
-/**
- * Cache interface for character lookups.
- */
-export interface LookupCache {
-  /**
-   * Look up the nearest character for a sampling vector.
-   * Uses cache if available, computes and caches otherwise.
-   */
-  lookup: (samplingVector: number[]) => string;
-
-  /**
-   * Clear all cached entries.
-   */
-  clear: () => void;
-
-  /**
-   * Get cache statistics.
-   */
-  stats: () => {
-    hits: number;
-    misses: number;
-    size: number;
-  };
 }
 
 /**
@@ -126,32 +100,6 @@ export function findNearestCharacter(
 }
 
 /**
- * Normalize a sampling vector using the character set's maximum values.
- *
- * Each component is divided by its corresponding max value to bring
- * all dimensions into [0, 1] range for fair distance comparisons.
- *
- * @param vector - Raw sampling vector from image analysis
- * @param maxValues - Maximum value for each dimension in the character set
- * @returns Normalized vector in [0, 1]^n
- *
- * @example
- * ```ts
- * normalizeWithMaxValues([50, 100], [100, 200])
- * // [0.5, 0.5]
- * ```
- */
-export function normalizeWithMaxValues(
-  vector: number[],
-  maxValues: number[]
-): number[] {
-  return vector.map((value, i) => {
-    const max = maxValues[i];
-    return max > 0 ? value / max : 0;
-  });
-}
-
-/**
  * Quantize a normalized vector into a single numeric key for caching.
  *
  * Each dimension is discretized into `levels` bins, then packed into
@@ -193,82 +141,13 @@ export function quantizeVector(vector: number[], levels: number): number {
 }
 
 /**
- * Create a lookup cache with quantized vector keys.
- *
- * The cache maps quantized vectors to their nearest characters,
- * avoiding expensive NN searches for similar sampling vectors.
- *
- * Cache effectiveness depends on:
- * - `quantizationLevels`: Higher = more precise but more misses
- * - Vector distribution: Uniform sampling benefits more from caching
- * - Character set size: Larger sets benefit more from caching
- *
- * @param characters - Array of characters with shape vectors
- * @param options - Cache configuration
- * @returns Cache object with lookup, clear, and stats methods
- *
- * @example
- * ```ts
- * const cache = createLookupCache(characterSet.characters, {
- *   quantizationLevels: 10
- * });
- *
- * const char1 = cache.lookup([0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
- * const char2 = cache.lookup([0.51, 0.49, 0.5, 0.5, 0.5, 0.5]); // likely cached
- *
- * console.log(cache.stats()); // { hits: 1, misses: 1, size: 1 }
- * ```
- */
-export function createLookupCache(
-  characters: AsciiCharacter[],
-  options: AsciiLookupCacheOptions
-): LookupCache {
-  const cache = new Map<number, string>();
-  let hits = 0;
-  let misses = 0;
-
-  const lookup = (samplingVector: number[]): string => {
-    const key = quantizeVector(samplingVector, options.quantizationLevels);
-
-    const cached = cache.get(key);
-    if (cached !== undefined) {
-      hits++;
-      return cached;
-    }
-
-    misses++;
-    const char = findNearestCharacter(samplingVector, characters);
-    cache.set(key, char);
-    return char;
-  };
-
-  const clear = (): void => {
-    cache.clear();
-    hits = 0;
-    misses = 0;
-  };
-
-  const stats = () => ({
-    hits,
-    misses,
-    size: cache.size,
-  });
-
-  return {
-    lookup,
-    clear,
-    stats,
-  };
-}
-
-/**
  * Create a character lookup function for a given character set.
  *
  * This is the main entry point for the lookup module. It returns a function
  * that maps raw sampling vectors to the nearest character.
  *
  * The returned function:
- * 1. Checks the cache (if enabled) for a quantized match
+ * 1. Checks the cache for a quantized match
  * 2. Performs nearest neighbor search if cache misses
  * 3. Caches the result for future lookups
  *
@@ -302,9 +181,17 @@ export function createCharacterLookup(
     ...cacheOptions,
   };
 
-  // Create cache if options provided
-  const cache = createLookupCache(characters, options);
+  // Nearest-neighbour results keyed by the quantized vector, so similar
+  // sampling vectors skip the search.
+  const cache = new Map<number, string>();
 
-  // Return lookup function with caching
-  return (samplingVector: number[]): string => cache.lookup(samplingVector);
+  return (samplingVector: number[]): string => {
+    const key = quantizeVector(samplingVector, options.quantizationLevels);
+    let char = cache.get(key);
+    if (char === undefined) {
+      char = findNearestCharacter(samplingVector, characters);
+      cache.set(key, char);
+    }
+    return char;
+  };
 }

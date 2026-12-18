@@ -11,9 +11,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { parseHexColor } from "@/lib/color";
 import { cn } from "@/lib/utils";
 
-const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{0,6}$/;
+// What the hex input accepts while typing; only complete colors reach onChange.
+const HEX_DRAFT_REGEX = /^#[0-9A-Fa-f]{0,6}$/;
 
 const COLOR_PRESETS = [
   "#000000",
@@ -48,12 +50,23 @@ export function ColorPicker({
   disabled = false,
 }: ColorPickerProps) {
   const [open, setOpen] = useState(false);
+  // Partial hex text ("#F", "#FFFF") stays local so renderers never see it.
+  const [draft, setDraft] = useState<string | null>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    if (HEX_COLOR_REGEX.test(newValue)) {
-      onChange(newValue.toUpperCase());
+    const newValue = e.target.value.toUpperCase();
+    if (!HEX_DRAFT_REGEX.test(newValue)) {
+      return;
     }
+    setDraft(newValue);
+    if (parseHexColor(newValue)) {
+      onChange(newValue);
+    }
+  };
+
+  const handlePickerChange = (color: string) => {
+    setDraft(null);
+    onChange(color);
   };
 
   const normalizedValue = value.toUpperCase();
@@ -97,17 +110,18 @@ export function ColorPicker({
           </PopoverTrigger>
           <PopoverContent className="w-auto p-3">
             <div className="flex flex-col gap-3">
-              <HexColorPicker color={value} onChange={onChange} />
+              <HexColorPicker color={value} onChange={handlePickerChange} />
               <Input
                 aria-label={`Hex color for ${label.toLowerCase()}`}
                 autoComplete="off"
                 className="font-mono tabular-nums"
                 maxLength={7}
+                onBlur={() => setDraft(null)}
                 onChange={handleInputChange}
                 placeholder="#000000"
                 spellCheck={false}
                 type="text"
-                value={value}
+                value={draft ?? value}
               />
             </div>
           </PopoverContent>

@@ -1,3 +1,4 @@
+import { getTargetDimensions } from "./dimensions";
 import type { DitherParameters, NoiseTexture } from "./types";
 import { applyBrightness, applyContrast, hexToRgb, wrap } from "./utils";
 
@@ -14,30 +15,6 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     img.onerror = reject;
     img.src = URL.createObjectURL(file);
   });
-}
-
-/**
- * Compute the output (target) dimensions for a source of the given size,
- * honoring params.maxWidth.
- */
-export function getTargetDimensions(
-  sourceWidth: number,
-  sourceHeight: number,
-  params: DitherParameters
-): { width: number; height: number } {
-  let targetWidth = sourceWidth;
-  let targetHeight = sourceHeight;
-
-  if (
-    params.maxWidth !== null &&
-    params.maxWidth !== undefined &&
-    sourceWidth > params.maxWidth
-  ) {
-    targetHeight = Math.floor((sourceHeight * params.maxWidth) / sourceWidth);
-    targetWidth = params.maxWidth;
-  }
-
-  return { height: targetHeight, width: targetWidth };
 }
 
 /**

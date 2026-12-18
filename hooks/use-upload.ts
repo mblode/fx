@@ -32,7 +32,7 @@ export function useUpload() {
         setIsLoadingPlaceholder(false);
       }
     };
-    loadPlaceholder();
+    void loadPlaceholder();
   }, [uploadedImage]);
 
   return {
