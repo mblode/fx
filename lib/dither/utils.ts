@@ -1,6 +1,7 @@
 import type { RGB } from "./types";
 
 const HEX_COLOR_REGEX = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i;
+const SHORT_HEX_COLOR_REGEX = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
 const clampByte = (value: number) => Math.max(0, Math.min(255, value));
 
 /**
@@ -8,7 +9,16 @@ const clampByte = (value: number) => Math.max(0, Math.min(255, value));
  * Copied from blue-noise-typescript/src/dither.ts:17-27
  */
 export function hexToRgb(hex: string): RGB {
-  const result = HEX_COLOR_REGEX.exec(hex);
+  // Expand shorthand (#FFF) to #FFFFFF; the hex input accepts either.
+  const short = SHORT_HEX_COLOR_REGEX.exec(hex);
+  const result = short
+    ? HEX_COLOR_REGEX.exec(
+        short
+          .slice(1)
+          .map((digit) => digit + digit)
+          .join("")
+      )
+    : HEX_COLOR_REGEX.exec(hex);
   if (!result) {
     throw new Error(`Invalid hex color: ${hex}`);
   }
