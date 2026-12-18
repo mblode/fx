@@ -150,6 +150,27 @@ describe("brightness and contrast", () => {
     );
   });
 
+  it("apply the filter-effects formula to each colour channel", async () => {
+    await fc.assert(
+      fc.property(
+        fc.uint8Array({ maxLength: 8, minLength: 8 }),
+        fc.integer({ max: 100, min: -100 }),
+        (px, amount) => {
+          const make = () => new ImageData(Uint8ClampedArray.from(px), 2, 1);
+          const bright = applyBrightness(make(), amount).data;
+          const contrasted = applyContrast(make(), amount).data;
+          for (let i = 0; i < px.length; i++) {
+            const isAlpha = i % 4 === 3;
+            expect(bright[i]).toBe(isAlpha ? px[i] : tone(px[i], amount, 0));
+            expect(contrasted[i]).toBe(
+              isAlpha ? px[i] : tone(px[i], 0, amount)
+            );
+          }
+        }
+      )
+    );
+  });
+
   it("treat out-of-range amounts as the ±100 limits", async () => {
     await fc.assert(
       fc.property(
@@ -182,6 +203,82 @@ describe("wrap", () => {
           expect(wrap(size, n + size)).toBe(out);
         }
       )
+    );
+  });
+});
+
+// Straight-line reference model of the dither: tone, average, threshold
+// against the tiled noise, then nearest-neighbour upscale.
+const clamped = (value: number) => Uint8ClampedArray.of(value)[0];
+const tone = (value: number, brightness: number, contrast: number) => {
+  let out = value;
+  if (brightness !== 0) {
+    out = clamped(out * (1 + brightness / 100));
+  }
+  if (contrast !== 0) {
+    out = clamped((1 + contrast / 100) * (out - 128) + 128);
+  }
+  return out;
+};
+
+describe("ditherImageData matches the reference model", () => {
+  it("pixel for pixel, for any image, noise tile and pixel size", async () => {
+    const { ditherImageData } = await import("./core");
+    await fc.assert(
+      fc.property(
+        fc.integer({ max: 6, min: 1 }),
+        fc.integer({ max: 6, min: 1 }),
+        fc.integer({ max: 3, min: 1 }),
+        fc.integer({ max: 3, min: 1 }),
+        fc.integer({ max: 3, min: 1 }),
+        fc.integer({ max: 100, min: -100 }),
+        fc.integer({ max: 100, min: -100 }),
+        fc.uint8Array({ maxLength: 6 * 6 * 4, minLength: 6 * 6 * 4 }),
+        fc.uint8Array({ maxLength: 9, minLength: 9 }),
+        (w, h, pixelSize, nw, nh, brightness, contrast, px, rawNoise) => {
+          const source = Uint8ClampedArray.from(px.subarray(0, w * h * 4));
+          const noise: NoiseTexture = {
+            data: Uint8ClampedArray.from(rawNoise.subarray(0, nw * nh)),
+            height: nh,
+            width: nw,
+          };
+          const fg = { b: 3, g: 2, r: 1 };
+          const bg = { b: 30, g: 20, r: 10 };
+          const out = ditherImageData(
+            new ImageData(Uint8ClampedArray.from(source), w, h),
+            noise,
+            {
+              background: "#0A141E",
+              brightness,
+              contrast,
+              foreground: "#010203",
+              noiseSize: 4,
+              pixelSize,
+            }
+          );
+
+          expect(out.width).toBe(w * pixelSize);
+          expect(out.height).toBe(h * pixelSize);
+          for (let y = 0; y < out.height; y++) {
+            for (let x = 0; x < out.width; x++) {
+              const sx = Math.floor(x / pixelSize);
+              const sy = Math.floor(y / pixelSize);
+              const i = (sy * w + sx) * 4;
+              const grey = clamped(
+                (tone(source[i], brightness, contrast) +
+                  tone(source[i + 1], brightness, contrast) +
+                  tone(source[i + 2], brightness, contrast)) /
+                  3
+              );
+              const threshold = noise.data[(sy % nh) * nw + (sx % nw)];
+              const { r, g, b } = grey > threshold ? bg : fg;
+              const o = (y * out.width + x) * 4;
+              expect([...out.data.subarray(o, o + 4)]).toEqual([r, g, b, 255]);
+            }
+          }
+        }
+      ),
+      { numRuns: 300 }
     );
   });
 });
