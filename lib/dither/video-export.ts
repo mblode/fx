@@ -180,6 +180,15 @@ async function decodeAudio(file: File): Promise<AudioBuffer | null> {
   }
 }
 
+/** Frames needed to cover `duration` seconds at `fps`, sampled at i / fps. */
+export function getFrameCount(duration: number, fps: number): number {
+  if (!(Number.isFinite(duration) && duration > 0 && fps > 0)) {
+    return 0;
+  }
+  // Tolerate float noise in duration * fps (e.g. 0.1 * 30 = 3.0000000000000004).
+  return Math.ceil(duration * fps - 1e-6);
+}
+
 export interface ExportFileOptions {
   video: HTMLVideoElement;
   file: File | null;
@@ -236,6 +245,11 @@ export async function exportVideoFile(opts: ExportFileOptions): Promise<Blob> {
   if (!(sourceWidth && sourceHeight)) {
     throw new Error("Video has no dimensions yet");
   }
+  // Some recordings (e.g. MediaRecorder WebM) report Infinity until fully
+  // scanned; looping to Infinity would never finish the export.
+  if (!Number.isFinite(video.duration)) {
+    throw new TypeError("Video duration is unknown");
+  }
 
   // Dimensions of one rendered frame (drives the output canvas size).
   const sample = renderFrame(video, sourceWidth, sourceHeight);
@@ -263,13 +277,17 @@ export async function exportVideoFile(opts: ExportFileOptions): Promise<Blob> {
   }
 
   const duration = video.duration || 0;
-  const frameDuration = 1 / fps;
   const frameDurationUs = Math.round(1_000_000 / fps);
+  const totalFrames = getFrameCount(duration, fps);
+  const keyFrameInterval = Math.max(1, Math.round(fps * 2));
 
   video.pause();
 
   let frameCount = 0;
-  for (let time = 0; time < duration; time += frameDuration) {
+  for (let index = 0; index < totalFrames; index++) {
+    // Derive each time from its index: summing 1/fps drifts below the
+    // duration and adds a stray extra frame (31 frames for 1s at 30fps).
+    const time = index / fps;
     if (signal?.aborted) {
       throw new DOMException("Export aborted", "AbortError");
     }
@@ -285,7 +303,9 @@ export async function exportVideoFile(opts: ExportFileOptions): Promise<Blob> {
       duration: frameDurationUs,
       timestamp: Math.round(time * 1_000_000),
     });
-    session.encoder.encode(frame, { keyFrame: frameCount % (fps * 2) === 0 });
+    session.encoder.encode(frame, {
+      keyFrame: frameCount % keyFrameInterval === 0,
+    });
     frame.close();
     frameCount++;
 

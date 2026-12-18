@@ -98,8 +98,10 @@ export function useMediaStudio({
       if (!loopActiveRef.current) {
         return;
       }
-      renderFrameToCanvas();
+      // Schedule the next frame first so one throwing frame can't stop the
+      // loop for good (loopActiveRef would stay true and block a restart).
       rafRef.current = requestAnimationFrame(tick);
+      renderFrameToCanvas();
     };
     rafRef.current = requestAnimationFrame(tick);
   }, [renderFrameToCanvas]);

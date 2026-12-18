@@ -1,3 +1,5 @@
+import { parseHexColor } from "@/lib/color";
+
 import { getCachedCharacterSet } from "./characters";
 import { applyContrastEnhancement } from "./contrast";
 import { mergeOptions } from "./defaults";
@@ -17,26 +19,13 @@ import type {
 } from "./types";
 
 /**
- * Parse color string to RGB values.
+ * Parse a hex color to RGB, falling back to white for anything that is not a
+ * complete `#RGB`/`#RRGGBB` (a partial value would otherwise give NaN channels,
+ * an invalid fillStyle the canvas silently ignores).
  */
 const parseColor = (color: string): [number, number, number] => {
-  if (color.startsWith("#")) {
-    const hex = color.slice(1);
-    if (hex.length === 3) {
-      return [
-        Number.parseInt(hex[0] + hex[0], 16),
-        Number.parseInt(hex[1] + hex[1], 16),
-        Number.parseInt(hex[2] + hex[2], 16),
-      ];
-    }
-    return [
-      Number.parseInt(hex.slice(0, 2), 16),
-      Number.parseInt(hex.slice(2, 4), 16),
-      Number.parseInt(hex.slice(4, 6), 16),
-    ];
-  }
-  // Default to white if parsing fails
-  return [255, 255, 255];
+  const rgb = parseHexColor(color);
+  return rgb ? [rgb.r, rgb.g, rgb.b] : [255, 255, 255];
 };
 
 /**

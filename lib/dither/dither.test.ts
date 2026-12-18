@@ -1,28 +1,13 @@
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { installImageData } from "@/lib/test/image-data";
+
 import { getTargetDimensions } from "./dimensions";
 import type { NoiseTexture } from "./types";
-import { hexToRgb } from "./utils";
+import { applyBrightness, applyContrast, hexToRgb, wrap } from "./utils";
 
-// Node has no ImageData; this is the part of it the dither core uses.
-class TestImageData {
-  data: Uint8ClampedArray;
-  width: number;
-  height: number;
-  constructor(data: Uint8ClampedArray, width: number, height: number) {
-    if (width <= 0 || height <= 0) {
-      throw new RangeError("The source width or height is zero.");
-    }
-    this.data = data;
-    this.width = width;
-    this.height = height;
-  }
-}
-
-beforeAll(() => {
-  globalThis.ImageData ??= TestImageData as unknown as typeof ImageData;
-});
+beforeAll(installImageData);
 
 const size = fc.integer({ max: 8000, min: 1 });
 const maxWidth = fc.oneof(
@@ -137,6 +122,66 @@ describe("ditherImageData", () => {
         }
       ),
       { numRuns: 200 }
+    );
+  });
+});
+
+const pixel = (value: number) =>
+  new ImageData(new Uint8ClampedArray([value, value, value, 77]), 1, 1);
+
+describe("brightness and contrast", () => {
+  const level = fc.double({ max: 200, min: -200, noNaN: true });
+  it("are monotonic per channel, leave alpha alone and are no-ops at 0", async () => {
+    await fc.assert(
+      fc.property(
+        fc.integer({ max: 255, min: 0 }),
+        fc.integer({ max: 255, min: 0 }),
+        level,
+        fc.constantFrom(applyBrightness, applyContrast),
+        (a, b, amount, adjust) => {
+          const [low, high] = a <= b ? [a, b] : [b, a];
+          const lowOut = adjust(pixel(low), amount).data;
+          const highOut = adjust(pixel(high), amount).data;
+          expect(lowOut[0]).toBeLessThanOrEqual(highOut[0]);
+          expect(lowOut[3]).toBe(77);
+          expect(adjust(pixel(low), 0).data[0]).toBe(low);
+        }
+      )
+    );
+  });
+
+  it("treat out-of-range amounts as the ±100 limits", async () => {
+    await fc.assert(
+      fc.property(
+        fc.integer({ max: 255, min: 0 }),
+        fc.double({ max: 1e6, min: 100, noNaN: true }),
+        fc.constantFrom(applyBrightness, applyContrast),
+        (value, amount, adjust) => {
+          expect(adjust(pixel(value), amount).data[0]).toBe(
+            adjust(pixel(value), 100).data[0]
+          );
+          expect(adjust(pixel(value), -amount).data[0]).toBe(
+            adjust(pixel(value), -100).data[0]
+          );
+        }
+      )
+    );
+  });
+});
+
+describe("wrap", () => {
+  it("tiles any non-negative coordinate into [0, size)", async () => {
+    await fc.assert(
+      fc.property(
+        fc.integer({ max: 512, min: 1 }),
+        fc.integer({ max: 100_000, min: 0 }),
+        (size, n) => {
+          const out = wrap(size, n);
+          expect(out).toBeGreaterThanOrEqual(0);
+          expect(out).toBeLessThan(size);
+          expect(wrap(size, n + size)).toBe(out);
+        }
+      )
     );
   });
 });

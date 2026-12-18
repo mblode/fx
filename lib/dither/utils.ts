@@ -1,32 +1,17 @@
-import type { RGB } from "./types";
+import type { RGB } from "@/lib/color";
+import { parseHexColor } from "@/lib/color";
 
-const HEX_COLOR_REGEX = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i;
-const SHORT_HEX_COLOR_REGEX = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
 const clampByte = (value: number) => Math.max(0, Math.min(255, value));
 
 /**
- * Convert hex color to RGB
- * Copied from blue-noise-typescript/src/dither.ts:17-27
+ * Convert a `#RGB` or `#RRGGBB` hex color to RGB, throwing on anything else.
  */
 export function hexToRgb(hex: string): RGB {
-  // Expand shorthand (#FFF) to #FFFFFF; the hex input accepts either.
-  const short = SHORT_HEX_COLOR_REGEX.exec(hex);
-  const result = short
-    ? HEX_COLOR_REGEX.exec(
-        short
-          .slice(1)
-          .map((digit) => digit + digit)
-          .join("")
-      )
-    : HEX_COLOR_REGEX.exec(hex);
-  if (!result) {
+  const rgb = parseHexColor(hex);
+  if (!rgb) {
     throw new Error(`Invalid hex color: ${hex}`);
   }
-  return {
-    b: Number.parseInt(result[3], 16),
-    g: Number.parseInt(result[2], 16),
-    r: Number.parseInt(result[1], 16),
-  };
+  return rgb;
 }
 
 /**
