@@ -158,7 +158,7 @@ export function useAscii({ uploadedImage, enabled, ledMode }: UseAsciiProps) {
       }
     };
 
-    loadImage();
+    void loadImage();
   }, [enabled, uploadedImage]);
 
   // Render ASCII whenever parameters, mode, or the scaled source changes.
@@ -207,7 +207,7 @@ export function useAscii({ uploadedImage, enabled, ledMode }: UseAsciiProps) {
       }
     };
 
-    processAscii();
+    void processAscii();
   }, [debouncedParams, previewCanvas, ledMode]);
 
   const updateParameters = useCallback((updates: Partial<AsciiParameters>) => {

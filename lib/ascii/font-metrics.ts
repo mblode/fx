@@ -1,7 +1,7 @@
 import { createFontString } from "./characters";
 import type { AsciiFontSpec } from "./types";
 
-export interface FontMetrics {
+interface FontMetrics {
   charWidth: number;
   charHeight: number;
   ascent: number;
@@ -14,7 +14,7 @@ const metricsCache = new Map<string, FontMetrics>();
  * Measure actual font metrics using the canvas TextMetrics API.
  * Results are cached by font string.
  */
-export const measureFontMetrics = (font: AsciiFontSpec): FontMetrics => {
+const measureFontMetrics = (font: AsciiFontSpec): FontMetrics => {
   const fontString = createFontString(font);
   const cached = metricsCache.get(fontString);
   if (cached) {

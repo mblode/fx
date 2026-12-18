@@ -1,5 +1,5 @@
 // Node has no ImageData; this is the part of it the render pipelines use.
-export class TestImageData {
+class TestImageData {
   data: Uint8ClampedArray;
   width: number;
   height: number;

@@ -53,7 +53,7 @@ const calculateDimensions = (
 /**
  * Initialize the rendering pipeline with character set and sampling layout.
  */
-export const initializePipeline = (
+const initializePipeline = (
   options: typeof DEFAULT_RENDER_OPTIONS,
   samplingCellWidth: number,
   samplingCellHeight: number,
@@ -223,7 +223,7 @@ const createFontString = (
 /**
  * Render ASCII grid to ImageData for canvas display.
  */
-export const renderAsciiToImageData = (
+const renderAsciiToImageData = (
   grid: string[],
   options: AsciiRenderOptions = {}
 ): ImageData => {
@@ -327,74 +327,4 @@ export const renderAscii = (
   }
 
   return result;
-};
-
-/**
- * Render ASCII from a File or Blob.
- */
-export const renderAsciiFromFile = (
-  file: File | Blob,
-  options: AsciiRenderOptions = {}
-): Promise<AsciiRenderResult> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        // Draw image to canvas to get ImageData
-        const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          reject(new Error("Failed to get canvas context"));
-          return;
-        }
-        ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        resolve(renderAscii(imageData, options));
-      };
-      img.onerror = () => reject(new Error("Failed to load image"));
-      img.src = reader.result as string;
-    };
-    reader.onerror = () => reject(new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
-
-/**
- * Render ASCII from an Image element.
- */
-export const renderAsciiFromImage = (
-  img: HTMLImageElement,
-  options: AsciiRenderOptions = {}
-): AsciiRenderResult => {
-  const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth || img.width;
-  canvas.height = img.naturalHeight || img.height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("Failed to get canvas context");
-  }
-  ctx.drawImage(img, 0, 0);
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return renderAscii(imageData, options);
-};
-
-/**
- * Render ASCII from a video frame.
- */
-export const renderAsciiFromVideo = (
-  video: HTMLVideoElement,
-  options: AsciiRenderOptions = {}
-): AsciiRenderResult => {
-  const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("Failed to get canvas context");
-  }
-  ctx.drawImage(video, 0, 0);
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return renderAscii(imageData, options);
 };

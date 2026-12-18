@@ -9,16 +9,15 @@ import type {
  * Default ASCII character set using all 95 printable ASCII characters.
  * Matches Alex Harri's reference set: codepoints 0x20 (space) through 0x7E (~).
  */
-export const DEFAULT_CHARSET: string[] = Array.from(
-  { length: 95 },
-  (_, index) => String.fromCodePoint(32 + index)
+const DEFAULT_CHARSET: string[] = Array.from({ length: 95 }, (_, index) =>
+  String.fromCodePoint(32 + index)
 );
 
 /**
  * Default monospace font specification.
  * Courier New is widely available and renders consistently across platforms.
  */
-export const DEFAULT_FONT: AsciiFontSpec = {
+const DEFAULT_FONT: AsciiFontSpec = {
   family: "Courier New, Courier, monospace",
   size: 12,
   weight: "normal",
@@ -85,7 +84,7 @@ export const DEFAULT_SAMPLING_LAYOUT: AsciiSamplingLayout = {
  * 10 levels provides good quality while keeping cache size manageable.
  * Total possible keys: 10^6 = 1,000,000 (approximately 7.6MB if fully saturated)
  */
-export const DEFAULT_CACHE_OPTIONS: AsciiLookupCacheOptions = {
+const DEFAULT_CACHE_OPTIONS: AsciiLookupCacheOptions = {
   quantizationLevels: 10,
 };
 

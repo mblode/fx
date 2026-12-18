@@ -9,3 +9,11 @@ pre-commit:
       glob: "*.{js,jsx,ts,tsx,json,jsonc,css}"
       run: npx ultracite fix --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+    # Whole-project checks: un-awaited promises (a bare `fc.assert` passes
+    # silently) and dead files/exports. Both also run in CI.
+    - name: promises
+      glob: "*.{ts,tsx}"
+      run: npm run --silent lint:promises
+    - name: dead-code
+      glob: "*.{ts,tsx,json}"
+      run: npm run --silent lint:dead
