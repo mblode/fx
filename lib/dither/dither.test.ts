@@ -31,8 +31,8 @@ const maxWidth = fc.oneof(
 );
 
 describe("getTargetDimensions", () => {
-  it("is never empty, never upscales and keeps the aspect ratio", () => {
-    fc.assert(
+  it("is never empty, never upscales and keeps the aspect ratio", async () => {
+    await fc.assert(
       fc.property(size, size, maxWidth, (width, height, max) => {
         const out = getTargetDimensions(width, height, { maxWidth: max });
 
@@ -70,8 +70,8 @@ describe("getTargetDimensions", () => {
 describe("hexToRgb", () => {
   const digit = fc.constantFrom(..."0123456789abcdefABCDEF");
 
-  it("reads #RGB the same as #RRGGBB", () => {
-    fc.assert(
+  it("reads #RGB the same as #RRGGBB", async () => {
+    await fc.assert(
       fc.property(digit, digit, digit, (r, g, b) => {
         expect(hexToRgb(`#${r}${g}${b}`)).toEqual(
           hexToRgb(`#${r}${r}${g}${g}${b}${b}`)
@@ -98,7 +98,7 @@ describe("ditherImageData", () => {
     const { ditherImageData } = await import("./core");
     const color = fc.constantFrom("#000000", "#FFF", "#ef4444", "3b82f6");
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ max: 12, min: 1 }),
         fc.integer({ max: 12, min: 1 }),
