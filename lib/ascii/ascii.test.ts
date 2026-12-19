@@ -244,18 +244,18 @@ describe("toAsciiRenderOptions", () => {
   });
 });
 
-describe("renderAsciiGrid", () => {
-  const charIndex = (image: ImageData) => {
-    const { grid } = renderAsciiGrid(image, {
-      cellHeight: 4,
-      cellWidth: 4,
-      charset: CHARSET,
-      contrastExponent: 2,
-      directionalContrastExponent: 4,
-    });
-    return CHARSET.indexOf(grid[0][0]);
-  };
+const charIndex = (image: ImageData) => {
+  const { grid } = renderAsciiGrid(image, {
+    cellHeight: 4,
+    cellWidth: 4,
+    charset: CHARSET,
+    contrastExponent: 2,
+    directionalContrastExponent: 4,
+  });
+  return CHARSET.indexOf(grid[0][0]);
+};
 
+describe("renderAsciiGrid", () => {
   it("fills columns x rows with charset characters, for any image size", async () => {
     await fc.assert(
       fc.property(
