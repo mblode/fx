@@ -42,7 +42,7 @@ function PrimaryAction(props: HeaderActionsProps) {
     return (
       <Button
         aria-label="Download dithered image"
-        className={cn(downloadSuccess && "scale-110")}
+        className={cn(downloadSuccess && "scale-105 sm:scale-110")}
         onClick={onDownloadImage}
         size="sm"
       >
@@ -55,7 +55,7 @@ function PrimaryAction(props: HeaderActionsProps) {
   return (
     <Button
       aria-label="Export dithered video"
-      className={cn(downloadSuccess && "scale-110")}
+      className={cn(downloadSuccess && "scale-105 sm:scale-110")}
       disabled={isExporting || !isVideoReady}
       onClick={onExportVideo}
       size="sm"
