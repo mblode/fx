@@ -84,6 +84,8 @@ if (!isLocalHost()) {
       return event;
     },
     defaults: "2026-05-30",
+    // Surveys are unused, and their script is 47KB.
+    disable_surveys: true,
     // api_host is a reverse proxy, so the toolbar and links still need the real app.
     ui_host: "https://us.posthog.com",
   });
