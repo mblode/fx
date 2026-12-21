@@ -280,14 +280,21 @@ export function Studio() {
         originalDimensions={dimensionsForControls}
       />
       <SidebarInset className="flex flex-col">
-        {/* Mobile header */}
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 md:hidden">
+        {/* Mobile header. The buttons are wider than a phone, so they wrap and
+            stretch to fill each row. Stills reserve the second row, because
+            Original and Download unmount while a new mode renders. */}
+        <header
+          className={cn(
+            "flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5 max-[500px]:[&>button]:grow md:hidden",
+            !isVideoMode && "max-[500px]:min-h-[93px] max-[500px]:content-start"
+          )}
+        >
           <ModeSwitcher
             className="h-8"
             mode={mode}
             onModeChange={handleModeChange}
           />
-          <div className="flex-1" />
+          <div className="flex-1 max-[500px]:hidden" />
           {headerActions}
         </header>
 
